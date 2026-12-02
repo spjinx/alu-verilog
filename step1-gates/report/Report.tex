@@ -1,0 +1,322 @@
+\documentclass[12pt]{article}
+
+\usepackage{report}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage[colorlinks=true, linkcolor=black, citecolor=blue, urlcolor=blue]{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{lipsum}		% Can be removed after putting your text content
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{doi}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\setcitestyle{aysep={,}}
+
+
+
+\title{Project Step 1}
+
+\author{List of Group Members\\
+\AND\\Shelby Jenkins, Ryan Kerlick, Mason Meinscher
+\AND
+\AND
+\AND
+\AND
+	CS.3339 Computer Architecture\\
+\AND
+	Texas State University\\
+}
+
+% Uncomment to remove the date
+\date{July 9, 2025}
+
+% Uncomment to override  the `A preprint' in the header
+\renewcommand{\headeright}{Project Step 1 - Cool Group}
+\renewcommand{\undertitle}{Cool Group}
+\renewcommand{\shorttitle}{}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+
+\begin{document}
+\maketitle
+
+\newpage
+%\tableofcontents
+\thispagestyle{empty}
+
+
+
+\newpage
+\setcounter{page}{1}
+\section{Introduction}
+    Our group was provided with the task to design four computer circuits; a 1-bit NOT, NAND, NOR, as well as a 1x4-bit Input / 1x4-bit Output Arithmetic Shift Circuits. For the first step, we were provided resources to learn the Hardware Description Language, Verilog, which models electronic hardware systems for digital circuits. For the second step, we downloaded, set up, and installed Ubuntu on our virtual machines. We then, for our third step, used these two commands to install Verilog and GTKWave on our Ubuntu virtual machines.
+
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/sudoinstall.txt}
+
+\newpage
+
+\section{Verilog Code}
+\label{sec:headings}
+
+    We utilized Verilog to run every circuit and test-bench every one of our modules. We will go over every circuit we made along with the associated Verilog code for each circuit, including the modules that we created for testing.
+
+\subsection{NOT Circuit}
+    The Verilog circuit here implements a simple 1-bit NOT gate. A NOT gate, also known as an inverter, outputs the compliment of the initial input. If the input is \texttt{0}, the output is \texttt{1}. Input a is the 1-bit inpt signal, with output x serving as the 1-bit output signal that will supply the inversion of a. It is then carried out by x.
+
+    Mathematically, the NOT operation performed in the module is described as:
+    \[
+    x = \lnot a
+    \]
+    or equivalently,
+    \[
+    x = a'
+    \]
+    where $x$ is the logical complement of input $a$.
+    
+\lstinputlisting[language=Verilog]{Verilog/not_gate.v}
+
+    The verilog module was designed to simulate and verify the behavior of the 1-bit NOT gate. In this testbench, a register \texttt{a} is declared as the input to the NOT gate, while a wire \texttt{x} captures the output. The NOT gate is instantiated as the device under test (DUT), and an \texttt{initial} block is used to apply a sequence of test values. The signal \texttt{a} is first assigned a value of 0, then after 10 nanoseconds, it is changed to 1, giving the NOT gate time to produce and propagate the corresponding output \texttt{x}. The simulation uses the \texttt{\$dumpfile} and \texttt{\$dumpvars} system tasks to generate a Value Change Dump (VCD) file to be analyzed by GTKWave.
+    
+    \lstinputlisting[language=Verilog]{Verilog/not_gate_tb.v}
+\newpage
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/DNOT.png}
+    \caption{NOT Truth Table and Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\subsection{NAND Circuit}
+    The NAND gate circuit is implemented in Verilog using a simple module that accepts two 1-bit input signals, \texttt{a} and \texttt{b}, and produces a 1-bit output \texttt{x}. The output then uses the expression \texttt{x = \textasciitilde(a \& b)}, where \texttt{\textasciitilde} represents the bitwise NOT operation and \texttt{\&} represents the bitwise AND. Mathematically, this operation corresponds to the NAND logic function, which is the negation of the AND operation. That is,
+    \[
+    x = \neg(a \land b)
+    \]
+    or equivalently,
+    \[
+    x = \overline{a \cdot b}
+    \]
+    where $\cdot$ denotes logical conjunction (AND) and $\overline{\phantom{a}}$ denotes logical negation. The NAND function returns a logical high (1) unless both inputs are high (1), in which case the output is low (0).
+\lstinputlisting[language=Verilog]{Verilog/nand_gate.v}
+
+    Our testbench declares \texttt{reg} types for the inputs \texttt{a} and \texttt{b}, and a \texttt{wire} type for the output \texttt{x}. The DUT (Device Under Test) is instantiated and connected to these signals. An \texttt{initial} block applies all four possible combinations of inputs over time, with each combination held for 10 nanoseconds: (0,0), (0,1), (1,0), and (1,1). The simulation uses the system tasks \texttt{\$dumpfile} and \texttt{\$dumpvars} to generate a VCD (Value Change Dump) file, which will be analyzed in GTKWave.
+\lstinputlisting[language=Verilog]{Verilog/nand_gate_tb.v}
+
+\newpage
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/DNAND.png}
+    \caption{NAND Truth Table and Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\subsection{NOR Circuit}
+    The NOR gate circuit is implemented in Verilog using a simple module that accepts two 1-bit input signals, \texttt{a} and \texttt{b}, and produces a 1-bit output \texttt{x}. The logic operation is defined by the expression \texttt{x = \textasciitilde(a | b)}, where \texttt{|} denotes the bitwise OR operation and \texttt{\textasciitilde} represents the bitwise NOT operation. Mathematically, this corresponds to the NOR function, which is the negation of the logical OR operation. That is,
+    \[
+    x = \neg(a \lor b)
+    \]
+    or equivalently,
+    \[
+    x = \overline{a + b}
+    \]
+    where $+$ represents logical disjunction (OR) and $\overline{\phantom{a}}$ denotes logical negation. The NOR function only returns a logical high (1) when both inputs are low (0); in all other cases, the output is low (0).
+
+\lstinputlisting[language=Verilog]{Verilog/nor_gate.v}
+
+    The testbench declares two \texttt{reg} variables, \texttt{a} and \texttt{b}, which act as inputs to the circuit, and a \texttt{wire} \texttt{x} to capture the output from the DUT. The DUT is instantiated and connected to these signals. Within an \texttt{initial} block, the testbench applies all four possible input combinations: (0,0), (0,1), (1,0), and (1,1), holding for 10 nanoseconds each. During the simulation, the testbench uses the system tasks \texttt{\$dumpfile} and \texttt{\$dumpvars} to create a VCD file.
+    \lstinputlisting[language=Verilog]{Verilog/nor_gate_tb.v}
+
+\newpage
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/DNOR.png}
+    \caption{NOR Truth Table and Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\subsection{SHIFT Circuit}
+    The 4-bit shift circuit is implemented using a module that takes a 4-bit input vector \texttt{in} and produces a 4-bit output vector \texttt{out}. The key operation is defined by the line \texttt{assign out = in <<< 1;}, which performs an arithmetic left shift by 1 bit. In Verilog, the \texttt{<<<} operator is used to indicate an **arithmetic shift left**, which shifts the bits of the input to the left by the specified amount (in this case, 1), and fills the least significant bit (LSB) with a 0. The leftmost bit (the most significant bit or MSB) is shifted out and discarded. Although arithmetic shift left behaves the same as logical shift left for unsigned values, the term "arithmetic" implies that the result is interpreted in the context of signed numbers.
+
+    Mathematically, an arithmetic left shift by 1 position on a binary number multiplies the number by 2, modulo the bit width. For a 4-bit input \( a = a_3a_2a_1a_0 \), the shifted result is:
+    \[
+    \text{out} = a \times 2 mod 2^4
+    \]
+    This operation can be visualized as:
+    \[
+    \texttt{out[3:0]} = \texttt{in[2:0], 0}
+    \]
+    where the bits \texttt{in[2:0]} are shifted left and a 0 is appended at the LSB.
+\lstinputlisting[language=Verilog]{Verilog/shift.v}
+
+    Our testbench declares a 4-bit register \texttt{in} as input to the DUT and a 4-bit wire \texttt{out} to capture the output. The DUT is instantiated as \texttt{shift} and connected to these signals. Inside an \texttt{initial} block, the testbench systematically applies all possible 4-bit input values from \texttt{0000} to \texttt{1111} (0 to 15 in decimal). Each value is held for 10 nanoseconds using the \texttt{\#10} delay syntax.
+
+    To facilitate waveform viewing, the testbench includes the system tasks \texttt{\$dumpfile} and \texttt{\$dumpvars}, which generate a Value Change Dump (VCD) file. This file logs the changes of the \texttt{in} and \texttt{out} signals into a the VCD file.
+\lstinputlisting[language=Verilog]{Verilog/shift_tb.v}
+
+\newpage
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 0.7\textwidth]{figs/DSHIFT1.png}
+    \caption{1x4-bit Input / 1x4-bit Output Arithmetic Shift Circuit Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 0.3\textwidth]{figs/DSHIFT2.png}
+    \caption{1x4-bit Input / 1x4-bit Output Arithmetic Shift Circuit Truth Table}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+
+
+\section{Waveform Tests}
+
+    In this section we will showcase and discuss the visual representation waveforms created using our testbenches for each circuit we coded in Verilog. We used GTKWave to measure these waveforms generated by the VCD files from Verilog.
+
+\subsection{NOT Circuit Waveform}
+
+    The NOT gate inverts a single input:
+    \[
+    x = \neg a
+    \]
+
+    From the waveform:
+\begin{itemize}
+    \item When $a = 0$, $x = 1$
+    \item When $a = 1$, $x = 0$
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/NotWaveform.png}
+    \caption{NOT Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsection{NAND Circuit Waveform}
+
+    The NAND gate performs the negation of the AND operation:
+    \[
+    x = \neg (a \land b)
+    \]
+
+    From the waveform:
+\begin{itemize}
+    \item At $t = 0$~ns: $a = 0$, $b = 0$ $\Rightarrow$ $x = 1$
+    \item At $t = 10$~ns: $a = 0$, $b = 1$ $\Rightarrow$ $x = 1$
+    \item At $t = 20$~ns: $a = 1$, $b = 0$ $\Rightarrow$ $x = 1$
+    \item At $t = 30$~ns: $a = 1$, $b = 1$ $\Rightarrow$ $x = 0$
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/NandWaveform.png}
+    \caption{NAND Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsection{NOR Circuit Waveform}
+
+    The NOR gate outputs the negation of the OR operation:
+\[
+x = \neg (a \lor b)
+\]
+
+From the waveform:
+\begin{itemize}
+    \item At $t = 0$~ns: $a = 0$, $b = 0$ $\Rightarrow$ $x = 1$
+    \item At $t = 10$~ns: $a = 0$, $b = 1$ $\Rightarrow$ $x = 0$
+    \item At $t = 20$~ns: $a = 1$, $b = 0$ $\Rightarrow$ $x = 0$
+    \item At $t = 30$~ns: $a = 1$, $b = 1$ $\Rightarrow$ $x = 0$
+\end{itemize}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/NorWaveform.png}
+    \caption{NOR Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsection{SHIFT Circuit Waveform}
+
+    The shift circuit performs a left shift by 1 bit:
+    \[
+    \texttt{out} = \texttt{in} \ll 1
+    \]
+    This operation multiplies the 4-bit input by 2 modulo 16.
+    
+    The waveform shows that for each 4-bit input value (from \texttt{0000} to \texttt{1111}, i.e., 0 to 15), the output is:
+    \[
+    \texttt{out} = (2 \times \texttt{in}) mod 16
+    \]
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ShiftWaveform.png}
+    \caption{Shift Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\section{Conclusion}
+
+    In this project, we feel like we were successful in our design, implementation, and testing for our four fundamental digital logic circuits using Verilog: the NOT gate, NAND gate, NOR gate, and a 4-bit arithmetic left shift circuit. We developed an increased understanding of Hardware Description Languages (HDLs), and simulation workflows using Verilog and GTKWave.
+    
+    Each circuit was implemented with a dedicated Verilog module for testbenching. These testbenches applied input combinations and generated waveform data. Our waveform analysis correlated with their respective truth tables and expected logical behaviors and patterns. The NOT gate correctly inverted single-bit inputs, the NAND and NOR gates implemented their respective two-input logical operations, and the shift circuit demonstrated 4-bit arithmetic left shift behavior across all possible input values for its range.
+
+    This project also provided some experience with Linux-based development environments, particularly in setting up and using Ubuntu, Verilog, and GTKWave.
+
+
+\end{document}
+
+
+

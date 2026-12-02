@@ -1,0 +1,1 @@
+iverilog -o aluNbit.vpp aluNbit.v aluNbit_tb.v andNbit.v adderNbit.v dividerNbit.v multiplierNbit.v nandNbit.v norNbit.v notNbit.v orNbit.v shift2xN.v subtractNbit.v xnorNbit.v xorNbit.v fulladder.v subtractor.v -P aluNbit_tb.WIDTH=16 -P aluNbit_tb.RVECTORS=20000

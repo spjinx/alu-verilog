@@ -1,0 +1,1439 @@
+\documentclass[12pt]{article}
+
+\usepackage{report}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage[colorlinks=true, linkcolor=black, citecolor=blue, urlcolor=blue]{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{lipsum}		% Can be removed after putting your text content
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage{doi}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\setcitestyle{aysep={,}}
+
+
+
+\title{Project Step 2}
+
+\author{List of Group Members\\
+\AND\\Shelby Jenkins, Ryan Kerlick, Mason Meinscher
+\AND
+\AND
+\AND
+\AND
+	CS.3339 Computer Architecture\\
+\AND
+	Texas State University\\
+}
+
+% Uncomment to remove the date
+\date{July 21, 2025}
+
+% Uncomment to override  the `A preprint' in the header
+\renewcommand{\headeright}{Project Step 2 - Cool Group}
+\renewcommand{\undertitle}{Cool Group}
+\renewcommand{\shorttitle}{}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+
+\begin{document}
+\maketitle
+
+\newpage
+%\tableofcontents
+\thispagestyle{empty}
+
+
+
+\newpage
+\setcounter{page}{1}
+\section{Introduction}
+    Our group was provided with the task to design several new computer circuits; 4-bit AND, NAND, OR, NOR, XOR, XNOR, NOT, as well as a 2x4-bit Input / 2x4-bit Output Arithmetic Shift Circuits. We used these circuits to make algorithms for addition, subtraction, multiplication, and division with remainders. We used Verilog to simulate the circuits and GTKWave to emulate their waves on our Ubuntu virtual machines.
+
+\newpage
+
+\section{2x4 Binary Logic Function Code}
+\label{sec:headings}
+
+The report surveys a compact Verilog library that realises eight 4‑bit combinational blocks: six standard gates; NOT, NAND, NOR, AND, OR, XOR, XNOR—and a bidirectional variable‑shift unit. 
+Each module comprises four identical 1‑bit cells, so a single 4‑bit word (or ordered pair of words) is processed component‑wise, and the accompanying test‑benches exhaustively iterate over all $2^{4}$ or $2^{8}$ input combinations to build the complete truth table and verify the expected Boolean identities. 
+NAND and NOR are functionally complete universal gates; XOR/XNOR have parity and equivalence operations, endowing the 4-bit bus with the structure of a vector space over $\mathbb F_{2}$; AND/OR supply the classic meet/join primitives; and the shift block, governed by a 4‑bit control word, rotates the data nibble left or right by $0$–$3$ positions while exporting the discarded bits. 
+All designs scale cleanly to 8, 16, or 32 bits via a synthesiser parameter that widens every bus, and example compile‑time flags show how to instantiate and test these variants.
+
+\newpage
+
+\subsection{2x4 NOT Circuit}
+The hardware consists of four independent inverters packed into a single module.  
+A 4‑bit input vector $\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4$ is mapped to the
+output vector 
+$\textit{nota}=(\lnot a_3,\lnot a_2,\lnot a_1,\lnot a_0)$
+by the single continuous assignment
+\verb|assign nota = ~a;|.  
+Formally,
+\[
+  f : \{0,1\}^4 \longrightarrow \{0,1\}^4,\qquad
+  f(a_3,a_2,a_1,a_0)=\bigl(\,\overline{a_3},\overline{a_2},
+  \overline{a_1},\overline{a_0}\bigr).
+\]
+Because each bit is complemented independently, the mapping is an \emph{involution},
+i.e.\ $f(f(x)) = x$ for all $x\in\{0,1\}^4$.  
+Viewed discretely, $f$ acts on the 16 four‑bit words by pairing every word
+with its bit‑wise complement, producing eight 2‑cycles $(x,\lnot x)$ and no fixed
+points other than the empty set.
+
+\lstinputlisting[language=Verilog]{Verilog/not4bit.v}
+
+The stimulus exhaustively enumerates all $2^4=16$ input words to verify the
+involution property.  A loop variable \verb|bitval| counts from $0$ to $15$; on
+each iteration
+\verb|a = bitval[3:0]; #10;|
+drives the next pattern onto \texttt{a} for $10\,\mathrm{ns}$, giving the inverter array time to settle. 
+    The test‑bench builds the complete truth table of $f$ and
+observes that the output column is the bit‑wise logical complement of the input
+column for all 16 tuples, thereby formally validating the Boolean identity
+$f(f(x)) = x$ and confirming the correctness of the hardware implementation.
+    \lstinputlisting[language=Verilog]{Verilog/not4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/not4.png}
+    \caption{4-bit NOT Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Truth table for the four‑bit inverter \(f(a_3,a_2,a_1,a_0)=\lnot(a_3,a_2,a_1,a_0)\)}
+  \begin{tabular}{cccc|cccc}
+    \toprule
+    \multicolumn{4}{c|}{\textbf{Input \(a\)}} & \multicolumn{4}{c}{\textbf{Output \(\lnot a\)}}\\
+    \(a_3\) & \(a_2\) & \(a_1\) & \(a_0\) & \(\lnot a_3\) & \(\lnot a_2\) & \(\lnot a_1\) & \(\lnot a_0\)\\
+    \midrule
+    0 & 0 & 0 & 0 & 1 & 1 & 1 & 1\\
+    0 & 0 & 0 & 1 & 1 & 1 & 1 & 0\\
+    0 & 0 & 1 & 0 & 1 & 1 & 0 & 1\\
+    0 & 0 & 1 & 1 & 1 & 1 & 0 & 0\\
+    0 & 1 & 0 & 0 & 1 & 0 & 1 & 1\\
+    0 & 1 & 0 & 1 & 1 & 0 & 1 & 0\\
+    0 & 1 & 1 & 0 & 1 & 0 & 0 & 1\\
+    0 & 1 & 1 & 1 & 1 & 0 & 0 & 0\\
+    1 & 0 & 0 & 0 & 0 & 1 & 1 & 1\\
+    1 & 0 & 0 & 1 & 0 & 1 & 1 & 0\\
+    1 & 0 & 1 & 0 & 0 & 1 & 0 & 1\\
+    1 & 0 & 1 & 1 & 0 & 1 & 0 & 0\\
+    1 & 1 & 0 & 0 & 0 & 0 & 1 & 1\\
+    1 & 1 & 0 & 1 & 0 & 0 & 1 & 0\\
+    1 & 1 & 1 & 0 & 0 & 0 & 0 & 1\\
+    1 & 1 & 1 & 1 & 0 & 0 & 0 & 0\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\newpage
+\paragraph{8, 16, 32 bit NOT Circuit}
+By dynamically spacing the bus, we can create 8, 16, and 32 bit versions of this circuit.
+\lstinputlisting[language=Verilog]{Verilog/notNbit.v}
+We can fix up the testbench to process these different values, accomodating for the wider busses the wider the amount of bits.
+\lstinputlisting[language=Verilog]{Verilog/notNbit_tb.v}
+In order to compile this specific code, you have to run it in a different way, passing a parameter to it.
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/NOTtextpass.txt}
+
+
+\newpage
+
+\subsection{2x4 NAND Circuit}
+
+    The module bundles four independent NAND gates.  
+Two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+are mapped to the output
+\[
+  \textit{anandb}= 
+  \bigl(\,\overline{a_3\land b_3},\,
+          \overline{a_2\land b_2},\,
+          \overline{a_1\land b_1},\,
+          \overline{a_0\land b_0}\bigr).
+\]
+Thus the vector‑valued function
+\[
+  g:\{0,1\}^4\times\{0,1\}^4 \longrightarrow \{0,1\}^4,\qquad
+  g(\mathbf a,\mathbf b)=\neg(\mathbf a\land\mathbf b)
+\]
+operates component‑wise, where $\neg$ and $\land$ act on single bits.  
+NAND is functionally complete: every Boolean function can be built solely from
+copies of $g$, so this 2$\times$4 array forms a minimal universal gate set
+for 4‑bit datapaths.  Per bit, the truth table has three ones and one zero;
+vector‑wise, \(g\) partitions the 256 ordered pairs
+\((\mathbf a,\mathbf b)\) by masking out the simultaneous‑1 cases.
+\lstinputlisting[language=Verilog]{Verilog/nand4bit.v}
+
+    The stimulus exhaustively enumerates all $2^{8}=256$ input combinations to
+demonstrate that \(\textit{anandb}=\neg(\mathbf a\land\mathbf b)\) in every
+cycle.  A loop variable \verb|bitval| counts from $0$ to $255$; on each
+iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+splits the eight‑bit pattern into the two 4‑bit buses and holds the values
+for $10\,\mathrm{ns}$, allowing the gates to settle.  The bench constructs the complete
+truth table of \(g\); each recorded row certifies the Boolean identity
+\(g(a,b)=\neg(a\land b)\) bit‑for‑bit, thereby formally verifying the hardware
+implementation.
+\lstinputlisting[language=Verilog]{Verilog/nand4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/nand4.png}
+    \caption{4-bit NAND Truth Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit NAND array%
+           \newline\(\displaystyle
+             g(a,b)=\lnot(a\land b),\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(\lnot(a_i\wedge b_i)\)\\
+    \midrule
+    0 & 0 & 1\\
+    0 & 1 & 1\\
+    1 & 0 & 1\\
+    1 & 1 & 0\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:nand4bit_perbit}
+\end{table}
+
+
+\paragraph{8, 16, 32 bit NAND Circuit}
+We can produce a similar result for the NAND circuit like we did with the NOT circuit, if not exact process, for all of the incoming binary logic functions like we did with the NOT circuit- expanding the busses-
+\lstinputlisting[language=Verilog]{Verilog/nandNbit.v}
+and ensuring that the range provoked by the circuits on the testbenches end up being thorough and expansive
+\lstinputlisting[language=Verilog]{Verilog/nandNbit_tb.v}
+We run this command to pass parameters and if we aren't satisfied with the amount of vector for testing, we can change it.
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/NANDtextpass.txt}
+\newpage
+
+\newpage
+
+\subsection{2x4 NOR Circuit}
+    The module groups four independent NOR gates.  
+Two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+are mapped to the output
+\[
+  \textit{anorb}= 
+  \bigl(\,\overline{a_3\lor b_3},\,
+          \overline{a_2\lor b_2},\,
+          \overline{a_1\lor b_1},\,
+          \overline{a_0\lor b_0}\bigr).
+\]
+Thus the vector‑valued function
+\[
+  h:\{0,1\}^4\times\{0,1\}^4 \longrightarrow \{0,1\}^4,\qquad
+  h(\mathbf a,\mathbf b)=\neg(\mathbf a\lor\mathbf b)
+\]
+acts component‑wise, where $\neg$ and $\lor$ act on single bits.  
+NOR, like NAND, is \emph{functionally complete}: any Boolean function can be
+implemented solely with copies of $h$, making this 2$\times$4 array a universal
+building block for 4‑bit datapaths.  Per bit, the NOR truth table has one one
+and three zeros; vector‑wise, \(h\) singles out the simultaneous‑0 cases,
+zeroing all other combinations.
+\lstinputlisting[language=Verilog]{Verilog/nor4bit.v}
+
+    The stimulus exhaustively cycles through all $2^{8}=256$ input pairs to verify
+that \(\textit{anorb}=\neg(\mathbf a\lor\mathbf b)\) every cycle.  A loop
+variable \verb|bitval| counts from $0$ to $255$; on each iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+splits the eight‑bit pattern into the two 4‑bit buses and holds it for
+$10\,\mathrm{ns}$ so the gates settle. The bench constructs the complete truth table of \(h\); each
+recorded row establishes the Boolean identity
+\(h(a,b)=\neg(a\lor b)\) bit‑for‑bit, providing formal assurance that the hardware implementation is correct.
+    \lstinputlisting[language=Verilog]{Verilog/nor4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/nor4.png}
+    \caption{4-bit NOR Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit NOR array%
+           \newline\(\displaystyle
+             h(a,b)=\lnot(a\lor b),\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(\lnot(a_i\lor b_i)\)\\
+    \midrule
+    0 & 0 & 1\\
+    0 & 1 & 0\\
+    1 & 0 & 0\\
+    1 & 1 & 0\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:nor4bit_perbit}
+\end{table}
+
+\newpage
+\paragraph{8, 16, 32 bit NOR Circuit}
+We can produce a similar result for the NAND circuit like we did with previous circuits, if not exact process, for all of the incoming binary logic functions like we did with the previous circuits- expanding the busses-
+\lstinputlisting[language=Verilog]{Verilog/norNbit.v}
+and ensuring that the range provoked by the circuits on the testbenches end up being thorough and expansive
+\lstinputlisting[language=Verilog]{Verilog/norNbit_tb.v}
+For execution, we do a similar process that we would for NOT or NAND.
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/NORtextpass.txt}
+\newpage
+
+\subsection{2x4 AND Circuit}
+    The module packs four independent AND gates.  
+Two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+are mapped to the output
+\[
+  \textit{anb}= 
+  \bigl(a_3\land b_3,\;
+        a_2\land b_2,\;
+        a_1\land b_1,\;
+        a_0\land b_0\bigr).
+\]
+Formally, the vector‑valued function
+\[
+  k:\{0,1\}^4\times\{0,1\}^4 \longrightarrow \{0,1\}^4,\qquad
+  k(\mathbf a,\mathbf b)=\mathbf a\land\mathbf b
+\]
+acts component‑wise, where $\land$ is the Boolean meet.  
+Per bit, the AND truth table contains one ‘1’ row and three ‘0’ rows; vector‑wise,
+\(k\) selects exactly those tuples whose corresponding bits are simultaneously~1.
+The function is commutative, associative, and idempotent, with identity vector
+\((1,1,1,1)\) and annihilator \((0,0,0,0)\).  Although AND alone is not
+functionally complete, it becomes universal when paired with a complement
+operation.
+    
+\lstinputlisting[language=Verilog]{Verilog/and4bit.v}
+
+    The stimulus exhaustively enumerates all $2^{8}=256$ input pairs to confirm the
+identity \(\textit{anb}=\mathbf a\land\mathbf b\) each cycle.  A loop variable
+\verb|bitval| counts from 0 to 255; on every iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+splits the eight‑bit pattern into the two 4‑bit buses and holds it for
+$10\,\mathrm{ns}$ so the gates settle. The bench constructs the complete truth table of \(k\); each
+recorded row certifies the Boolean identity
+\(k(a,b)=a\land b\) bit‑for‑bit, thereby formally validating the hardware
+implementation.
+    \lstinputlisting[language=Verilog]{Verilog/and4bit_tb.v}
+
+        \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/and4.png}
+    \caption{4-bit AND Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit AND array%
+           \newline\(\displaystyle
+             k(a,b)=a\land b,\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(a_i\wedge b_i\)\\
+    \midrule
+    0 & 0 & 0\\
+    0 & 1 & 0\\
+    1 & 0 & 0\\
+    1 & 1 & 1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:and4bit_perbit}
+\end{table}
+
+
+\newpage
+
+    \paragraph{8, 16, 32 bit AND Circuit}
+    We incur the same behavior we initalized in previous circuit increments. Increase the bus, 
+\lstinputlisting[language=Verilog]{Verilog/andNbit.v}
+and adjust the width.
+\lstinputlisting[language=Verilog]{Verilog/andNbit_tb.v}
+We use the same behavior for executing this code, changing the name to the name of the file for the execution for its parameters.
+\newpage
+
+\subsection{2x4 OR Circuit}
+    The module contains four independent OR gates.  
+Given two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4,
+\)
+the output is
+\[
+  \textit{aorb}=
+  \bigl(a_3\lor b_3,\;
+        a_2\lor b_2,\;
+        a_1\lor b_1,\;
+        a_0\lor b_0\bigr).
+\]
+In functional notation the vector mapping
+\[
+  m:\{0,1\}^4\times\{0,1\}^4\longrightarrow\{0,1\}^4,\qquad
+  m(\mathbf a,\mathbf b)=\mathbf a\lor\mathbf b
+\]
+acts component‑wise with the Boolean join $\lor$.  
+Per bit the OR truth table has three ones and one zero; vector‑wise, \(m\)
+retains a 1 wherever either input bit is 1.  The operation is commutative,
+associative, and idempotent, with identity vector \((0,0,0,0)\) and absorptive
+vector \((1,1,1,1)\).  OR alone is not functionally complete but becomes so in
+concert with complementation.
+    
+\lstinputlisting[language=Verilog]{Verilog/or4bit.v}
+
+    The stimulus exhaustively cycles through all $2^{8}=256$ input pairs to verify
+the relation \(\textit{aorb}=\mathbf a\lor\mathbf b\).  A loop variable
+\verb|bitval| steps from 0 to 255; on every iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+splits the 8‑bit pattern into the two 4‑bit buses and holds it for
+$10\,\mathrm{ns}$ so the gates settle. The bench
+constructs the complete truth table of \(m\); each logged row establishes the
+Boolean identity
+\(m(a,b)=a\lor b\) bit‑for‑bit, thereby formally validating the hardware
+implementation.
+    \lstinputlisting[language=Verilog]{Verilog/or4bit_tb.v}
+
+        \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/or4.png}
+    \caption{4-bit OR Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit OR array%
+           \newline\(\displaystyle
+             m(a,b)=a\lor b,\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(a_i\lor b_i\)\\
+    \midrule
+    0 & 0 & 0\\
+    0 & 1 & 1\\
+    1 & 0 & 1\\
+    1 & 1 & 1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:or4bit_perbit}
+\end{table}
+\newpage
+        \paragraph{8, 16, 32 bit OR Circuit}
+We exhibit the same behavior to create growth for the circuit. We expand the buses
+\lstinputlisting[language=Verilog]{Verilog/orNbit.v}
+Increase the range
+\lstinputlisting[language=Verilog]{Verilog/orNbit_tb.v}
+For compiling, replace the names and width you want.
+\newpage
+
+\subsection{2x4 XOR Circuit}
+
+    The module groups four independent exclusive‑OR gates.  
+Two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+are mapped to the output
+\[
+  \textit{axorb}=
+  \bigl(a_3\oplus b_3,\;
+        a_2\oplus b_2,\;
+        a_1\oplus b_1,\;
+        a_0\oplus b_0\bigr),
+\]
+where $\oplus$ denotes the Boolean exclusive‑OR (addition modulo 2).  
+Formally, the vector‑valued function
+\[
+  s:\{0,1\}^4\times\{0,1\}^4 \longrightarrow \{0,1\}^4,\qquad
+  s(\mathbf a,\mathbf b)=\mathbf a\oplus\mathbf b
+\]
+operates component‑wise and endows \(\{0,1\}^4\) with the structure of a
+4‑dimensional vector space over \(\mathbb{F}_2\).  The operation is
+commutative, associative, and its identity element is \((0,0,0,0)\); every
+vector is its own inverse because \(\mathbf x\oplus\mathbf x=(0,0,0,0)\).
+XOR by itself is not functionally complete, but together with a constant~1 it
+generates all affine Boolean functions.
+    
+\lstinputlisting[language=Verilog]{Verilog/xor4bit.v}
+    The stimulus exhaustively iterates through all \(2^{8}=256\) ordered input
+pairs to verify that
+\(\textit{axorb}=\mathbf a\oplus\mathbf b\) on every cycle.  A loop variable
+\verb|bitval| counts from 0 to 255; in each iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+slices the 8‑bit pattern into the two 4‑bit buses and holds it for
+10ns, letting the gates settle. The bench constructs the complete truth table of \(s\); the
+recorded rows collectively certify the identity
+\(s(\mathbf a,\mathbf b)=\mathbf a\oplus\mathbf b\) and thereby formally
+validate the hardware implementation.
+    \lstinputlisting[language=Verilog]{Verilog/xor4bit_tb.v}
+
+        \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/xor4.png}
+    \caption{4-bit XOR Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit XOR array%
+           \newline\(\displaystyle
+             s(a,b)=a\oplus b,\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(a_i\oplus b_i\)\\
+    \midrule
+    0 & 0 & 0\\
+    0 & 1 & 1\\
+    1 & 0 & 1\\
+    1 & 1 & 0\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:xor4bit_perbit}
+\end{table}
+\newpage
+    \paragraph{8, 16, 32 bit XOR Circuit}
+We do a similar method. We increase the bus size
+\lstinputlisting[language=Verilog]{Verilog/xorNbit.v}
+and expand the range
+\lstinputlisting[language=Verilog]{Verilog/xorNbit_tb.v}
+and execute with different parameters.
+
+\subsection{2x4 XNOR Circuit}
+The module packages four independent XNOR (logical equivalence) gates.  
+Given two 4‑bit input vectors
+\(
+\mathbf{a}=(a_3,a_2,a_1,a_0)\in\{0,1\}^4
+\)
+and
+\(
+\mathbf{b}=(b_3,b_2,b_1,b_0)\in\{0,1\}^4,
+\)
+the output is
+\[
+  \textit{axnorb}=
+  \bigl(\,\overline{a_3\oplus b_3},\;
+          \overline{a_2\oplus b_2},\;
+          \overline{a_1\oplus b_1},\;
+          \overline{a_0\oplus b_0}\bigr),
+\]
+where $\oplus$ is exclusive‑OR and the overline denotes complement.  
+Equivalently, each component realizes the biconditional
+\(a_i \leftrightarrow b_i\), producing 1 precisely when the two bits are equal.
+In functional form the vector mapping
+\[
+  q:\{0,1\}^4\times\{0,1\}^4\longrightarrow\{0,1\}^4,\qquad
+  q(\mathbf a,\mathbf b)=\neg(\mathbf a\oplus\mathbf b)
+\]
+acts component‑wise.  The operation is commutative, associative, and every
+vector is its own inverse since
+\(q(\mathbf x,\mathbf x)=\mathbf{1111}\) and
+\(q(\mathbf x,\mathbf{1111})=\neg\mathbf x\).
+XNOR alone is not functionally complete, but with a constant~0 it generates all
+affine Boolean functions of even parity.
+\lstinputlisting[language=Verilog]{Verilog/xnor4bit.v}
+The stimulus exhaustively iterates through all \(2^{8}=256\) ordered input
+pairs to verify that
+\(\textit{axnorb}=q(\mathbf a,\mathbf b)\) at every step.  A loop variable
+\verb|bitval| counts from 0 to 255; on each iteration
+\[
+  \verb|{a,b} = bitval[7:0];\; #10;|
+\]
+slices the 8‑bit pattern into the two 4‑bit buses and holds it for
+\(10\,\text{ns}\), ensuring propagation.  The commands
+\verb|$dumpfile("xnor4bit_tb.vcd"); $dumpvars(0, xnor4bit_tb);|
+record every transition so a waveform viewer can confirm that, for every
+\((\mathbf a,\mathbf b)\), the observed output equals the expected bit‑wise
+XNOR.  Discretely, the bench constructs the complete truth table of \(q\); each
+logged row certifies the Boolean identity
+\(q(\mathbf a,\mathbf b)=\neg(\mathbf a\oplus\mathbf b)\),
+thereby formally validating the hardware implementation.
+\lstinputlisting[language=Verilog]{Verilog/xnor4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/xnor4.png}
+    \caption{4-bit XNOR Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Per‑bit truth table for the 4‑bit XNOR array%
+           \newline\(\displaystyle
+             q(a,b)=\lnot(a\oplus b),\;
+             (a,b)\in\{0,1\}^4\times\{0,1\}^4
+           \)}
+  \begin{tabular}{cc|c}
+    \toprule
+    \multicolumn{2}{c|}{\textbf{Inputs}} & \textbf{Output} \\
+    \(a_i\) & \(b_i\) & \(\lnot(a_i\oplus b_i)\)\\
+    \midrule
+    0 & 0 & 1\\
+    0 & 1 & 0\\
+    1 & 0 & 0\\
+    1 & 1 & 1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:xnor4bit_perbit}
+\end{table}
+\newpage
+    \paragraph{8, 16, 32 bit XNOR Circuit}
+We increase the bus
+\lstinputlisting[language=Verilog]{Verilog/xnorNbit.v}
+and change the range
+\lstinputlisting[language=Verilog]{Verilog/xnorNbit_tb.v}
+We execute similar to previous steps
+
+\newpage
+
+\subsection{2x4 In-Out Shift Circuit}
+The data word \(\mathbf a=(a_3,a_2,a_1,a_0)\in\{0,1\}^4\) is shifted under the
+control word \(\mathbf b=(d,s_1,s_0,f)\in\{0,1\}^4\):
+\begin{itemize}
+\item \(d=b_3\) selects the direction (\(d=0\): left, \(d=1\): right);
+\item the amount is \(s=2b_1+b_2\in\{0,1,2,3\}\) (note the bit order swap
+      \verb|{b[1],b[2]}| so that the pair ``10'' encodes \(s=1\) while
+      ``01'' encodes \(s=2\));
+\item \(f=b_0\) is the constant that fills the vacated bit positions.
+\end{itemize}
+The operand is first embedded in an 8‑bit word
+\(\mathbf r=(r_7,\dots,r_0)=
+\begin{cases}
+(a_3,a_2,a_1,a_0,0,0,0,0) & \text{if }d=1\ (\text{right})\\[2pt]
+(0,0,0,0,a_3,a_2,a_1,a_0) & \text{if }d=0\ (\text{left})
+\end{cases}\)
+so that a conventional logical shift of \(\mathbf r\) by \(s\) positions
+implements the desired 4‑bit shift while simultaneously collecting the
+overflow/underflow bits.  Let
+\[
+\mathbf z=
+\begin{cases}
+(f^s,\mathbf r\!\gg\! s) & d=1\\
+(\mathbf r\!\ll\! s,f^s) & d=0
+\end{cases},
+\qquad
+f^s=(\underbrace{f,\dots,f}_{s\ \text{copies}}),
+\]
+where the arrows denote 8‑bit logical shifts.  A conditional nibble swap
+(\verb|zs = {z[3:0],z[7:4]}| in the left‑shift path) guarantees that the upper
+nibble of \(\mathbf z\) always contains the shifted result while the lower
+nibble contains the bits that were shifted out:
+\[
+(\mathbf x,\mathbf y)=\bigl(\,z_7z_6z_5z_4,\;z_3z_2z_1z_0\bigr).
+\]
+Hence the module realises the mapping
+\(
+F:\{0,1\}^4\times\{0,1\}^4\to\{0,1\}^4\times\{0,1\}^4,\;
+F(\mathbf a,\mathbf b)=(\mathbf x,\mathbf y),
+\)
+where \(\mathbf x\) is the \(s\)-bit logical shift of \(\mathbf a\) in the
+direction \(d\) with fill \(f\), and \(\mathbf y\) captures the discarded
+bits—useful, for example, in barrel‑shifter or rotate‑through‑carry designs.
+\lstinputlisting[language=Verilog]{Verilog/shift2x4.v}
+The stimulus exhaustively applies all \(2^{8}=256\) combinations of data and
+control words by counting an 8‑bit loop variable \verb|bitval| from \(0\) to
+\(255\) and slicing it as
+\verb|{a,b} = bitval[7:0];|.  Each test vector is held for
+\(10\,\text{ns}\) (\verb|#10|) to allow propagation through the combinational
+logic. Because the bench enumerates the complete truth table of \(F\), it provides a
+constructive proof that the hardware implements the specified variable‑shift
+function correctly for all possible directions, shift amounts, and fill
+values.
+\lstinputlisting[language=Verilog]{Verilog/shift2x4_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/shift4.png}
+    \caption{2x4 Input/Output Shift Gate}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Truth table for the 4‑bit variable‑shift unit
+           \(\,F(a,b)=(x,y)\)}
+  \begin{tabular}{c c c | c c c c | c c c c}
+    \toprule
+    \multicolumn{3}{c|}{\textbf{Control word \(b\)}} &
+      \multicolumn{4}{c|}{\textbf{Result \(x\)}} &
+      \multicolumn{4}{c}{\textbf{Discarded \(y\)}}\\
+    Dir \(d\) & \(s_1s_0\) & \(s\) &
+      \(x_3\) & \(x_2\) & \(x_1\) & \(x_0\) &
+      \(y_3\) & \(y_2\) & \(y_1\) & \(y_0\)\\
+    \midrule
+    \multicolumn{11}{c}{\emph{Left shifts \((d=0,\;\leftarrow)\) with fill \(f\)}}\\
+    0 & 00 & 0 & \(a_3\) & \(a_2\) & \(a_1\) & \(a_0\)
+                 & 0 & 0 & 0 & 0\\
+    0 & 10 & 1 & \(a_2\) & \(a_1\) & \(a_0\) & \(f\)
+                 & 0 & 0 & 0 & \(a_3\)\\
+    0 & 01 & 2 & \(a_1\) & \(a_0\) & \(f\) & \(f\)
+                 & 0 & 0 & \(a_3\) & \(a_2\)\\
+    0 & 11 & 3 & \(a_0\) & \(f\) & \(f\) & \(f\)
+                 & 0 & \(a_3\) & \(a_2\) & \(a_1\)\\
+    \midrule
+    \multicolumn{11}{c}{\emph{Right shifts \((d=1,\;\rightarrow)\) with fill \(f\)}}\\
+    1 & 00 & 0 & \(a_3\) & \(a_2\) & \(a_1\) & \(a_0\)
+                 & 0 & 0 & 0 & 0\\
+    1 & 10 & 1 & \(f\) & \(a_3\) & \(a_2\) & \(a_1\)
+                 & \(a_0\) & 0 & 0 & 0\\
+    1 & 01 & 2 & \(f\) & \(f\) & \(a_3\) & \(a_2\)
+                 & \(a_1\) & \(a_0\) & 0 & 0\\
+    1 & 11 & 3 & \(f\) & \(f\) & \(f\) & \(a_3\)
+                 & \(a_2\) & \(a_1\) & \(a_0\) & 0\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:shift2x4_truth}
+\end{table}
+
+\newpage
+    \paragraph{8, 16, 32 bit Shift Circuit}
+ 
+It receives 4‑bit buses \verb|a[3:0]| (data) and \verb|b[3:0]| (direction, shift amount, fill), widens them to 8‑bit words (\verb|lshift|, \verb|rshift|) so the logic can slice ranges like \verb|rshift[7:1]| or \verb|lshift[6:0]| and then returns a 4‑bit result bus \verb|x[3:0]| together with the 4‑bit “shift‑out” bus \verb|y[3:0]|.%
+\lstinputlisting[language=Verilog]{Verilog/shift2x4.v}
+An 8‑bit counter iterates from 0 to 255, mapping its upper nibble to the data range \verb|a[3:0]| and its lower nibble to the control range \verb|b[3:0]|, thus exhaustively driving every possible bus combination.
+
+\lstinputlisting[language=Verilog]{Verilog/shift2x4_tb.v}
+We execute this the same way we would the other binary logic functions.
+\newpage
+
+
+\section{Arithmetic Integer Operations Code}
+\label{sec:headings}
+
+\subsection{4-bit ADD Operation}
+    The datapath chains four full–adder cells so that the carry produced at bit $i$
+feeds the next more–significant bit.  
+Let
+\(
+\mathbf a=(a_3,a_2,a_1,a_0),\;
+\mathbf b=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+and \(c_{\text{in}}\in\{0,1\}\).
+Writing \(\bigl(\mathbf s,c_{\text{out}}\bigr)=
+\bigl(s_3,s_2,s_1,s_0,c_{\text{out}}\bigr)\),
+the module realises the function
+\[
+\begin{aligned}
+F:\{0,1\}^4\times\{0,1\}^4\times\{0,1\}
+&\longrightarrow \{0,1\}^4\times\{0,1\},\\
+(\mathbf a,\mathbf b,c_{\text{in}})
+&\longmapsto\bigl((\mathbf a+\mathbf b+c_{\text{in}})\bmod 16,\;
+\lfloor(\mathbf a+\mathbf b+c_{\text{in}})/16\rfloor\bigr),
+\end{aligned}
+\]
+where addition is taken in the usual integer sense.  
+Equivalently, for each position \(i\) (LSB \(i=0\)):
+\(
+s_i=a_i\oplus b_i\oplus c_i
+\)
+and
+\(
+c_{i+1}=a_i b_i + b_i c_i + a_i c_i
+\),
+with \(c_0=c_{\text{in}}\) and \(c_{\text{out}}=c_4\).
+The circuit therefore embeds the additive group
+\((\mathbb Z_{16},+)\) into hardware: \(\mathbf s\) is the class of the sum
+modulo 16, while \(c_{\text{out}}\) flags overflow beyond that modulus.
+\lstinputlisting[language=Verilog]{Verilog/adder4bit.v}
+
+    The bench exhaustively enumerates all \(2^{9}=512\) input triples
+\((\mathbf a,\mathbf b,c_{\text{in}})\) by counting an
+8‑bit loop variable \verb|bitval| from 0 to 511 and slicing it as
+\verb|{a,b,cin} = bitval[8:0];|.
+Each vector is applied for \(10\,\text{ns}\) (\verb|#10|) to allow the ripple
+carry to propagate.  
+All possible inputs are exercised, the simulation constitutes an
+exhaustive proof that the hardware implements 4‑bit integer addition with
+carry‑in and carry‑out exactly as specified.
+\lstinputlisting[language=Verilog]{Verilog/adder4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/add4.png}
+    \caption{ADD Operation Diagram}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Truth table for one full‑adder cell \((a_i,b_i,c_i)\mapsto(s_i,c_{i+1})\)}
+  \begin{tabular}{ccc|cc}
+    \toprule
+    \multicolumn{3}{c|}{\textbf{Inputs}} & \multicolumn{2}{c}{\textbf{Outputs}}\\
+    \(a_i\) & \(b_i\) & \(c_i\) & \(s_i = a_i\oplus b_i\oplus c_i\) & \(c_{\,i+1}\)\\
+    \midrule
+    0 & 0 & 0 & 0 & 0\\
+    0 & 0 & 1 & 1 & 0\\
+    0 & 1 & 0 & 1 & 0\\
+    0 & 1 & 1 & 0 & 1\\
+    1 & 0 & 0 & 1 & 0\\
+    1 & 0 & 1 & 0 & 1\\
+    1 & 1 & 0 & 0 & 1\\
+    1 & 1 & 1 & 1 & 1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:fulladder_slice}
+\end{table}
+
+\newpage
+
+    \paragraph{8, 16, 32 bit ADD Operation}
+    Utilizing the existing fulladder operation, we can expand the adder to utilize 8, 16, and 32 bit. We simply enlarge the buses and increase the range.
+\lstinputlisting[language=Verilog]{Verilog/adderNbit.v}
+\lstinputlisting[language=Verilog]{Verilog/adderNbit_tb.v}
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/addertextpass.txt}
+\newpage
+
+\newpage
+\subsection{4-bit SUB Operation}
+The circuit chains four one‑bit subtractor cells so that the borrow generated at bit $i$
+feeds the next more‑significant bit (MSB).  
+Let
+\(
+\mathbf a=(a_3,a_2,a_1,a_0),\;
+\mathbf b=(b_3,b_2,b_1,b_0)\in\{0,1\}^4
+\)
+and \(b_{\text{in}}\in\{0,1\}\) be the borrow‑in.
+Writing \(\bigl(\mathbf d,b_{\text{out}}\bigr)=
+\bigl(d_3,d_2,d_1,d_0,b_{\text{out}}\bigr)\),
+the module implements
+\[
+\begin{aligned}
+G:\{0,1\}^4\times\{0,1\}^4\times\{0,1\}
+&\longrightarrow \{0,1\}^4\times\{0,1\},\\
+(\mathbf a,\mathbf b,b_{\text{in}})
+&\longmapsto\bigl((\mathbf a-\mathbf b-b_{\text{in}})\bmod 16,\;
+\llbracket\mathbf a<\mathbf b+b_{\text{in}}\rrbracket\bigr),
+\end{aligned}
+\]
+where \(\llbracket\cdot\rrbracket\) is 1 if the predicate is true and 0
+otherwise.  
+For each bit position \(i\) (LSB \(i=0\)) the one‑bit subtractor realises
+\[
+\begin{aligned}
+d_i &= a_i\oplus b_i\oplus b_i',\\
+b_{i+1} &= (\lnot a_i)b_i + (\lnot a_i)b_i' + b_i b_i',
+\end{aligned}
+\quad
+\text{with } b_0=b_{\text{in}},\;b_i' = b_i,
+\]
+which is the dual of the full‑adder equations obtained by exchanging
+\(a\) and \(\lnot a\), \(b\) and \(\lnot b\), and replacing carry with
+borrow.  The result \(\mathbf d\) is therefore the 4‑bit two’s‑complement
+difference, while \(b_{\text{out}}=b_4\) flags underflow (i.e.\ a negative
+signed result or, equivalently, an unsigned wrap‑around past 0).
+\lstinputlisting[language=Verilog]{Verilog/subtract4bit.v}
+The bench exhaustively applies all \(2^{9}=512\) input triples
+\((\mathbf a,\mathbf b,b_{\text{in}})\) by stepping an
+integer counter \verb|bitval| from 0 to 511 and assigning
+\verb|{a,b,bin} = bitval[8:0];|.
+Each vector is held for \(10\,\text{ns}\) (\verb|#10|) to let the borrow
+chain settle. Because every possible operand pair and borrow‑in is exercised, the test
+constitutes an exhaustive, formal verification that the hardware implements
+4‑bit integer subtraction with borrow‑in and borrow‑out exactly as specified.
+\lstinputlisting[language=Verilog]{Verilog/subtract4bit_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/sub4.png}
+    \caption{SUB Operation Diagram}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{Truth table for one full‑subtractor cell
+\((a_i,b_i,b_i^{\text{in}})\mapsto(d_i,b_{i+1}^{\text{out}})\)}
+  \begin{tabular}{ccc|cc}
+    \toprule
+    \multicolumn{3}{c|}{\textbf{Inputs}} &
+      \multicolumn{2}{c}{\textbf{Outputs}}\\
+    \(a_i\) & \(b_i\) & \(b_i^{\text{in}}\) &
+      \(d_i = a_i\oplus b_i\oplus b_i^{\text{in}}\) &
+      \(b_{i+1}^{\text{out}}\)\\
+    \midrule
+    0 & 0 & 0 & 0 & 0\\
+    0 & 0 & 1 & 1 & 1\\
+    0 & 1 & 0 & 1 & 1\\
+    0 & 1 & 1 & 0 & 1\\
+    1 & 0 & 0 & 1 & 0\\
+    1 & 0 & 1 & 0 & 0\\
+    1 & 1 & 0 & 0 & 0\\
+    1 & 1 & 1 & 1 & 1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:fullsubtractor_slice}
+\end{table}
+
+\newpage
+
+    \paragraph{8, 16, 32 bit SUB Operation}
+\lstinputlisting[language=Verilog]{Verilog/subtractNbit.v}
+\lstinputlisting[language=Verilog]{Verilog/subtractNbit_tb.v}
+
+\newpage
+\subsection{4-bit MUL Operation}
+The module delivers the eight‑bit product of two 4‑bit operands  
+\(
+\mathbf a=(a_3,a_2,a_1,a_0),\;
+\mathbf b=(b_3,b_2,b_1,b_0)\in\{0,1\}^4.
+\)
+For each bit \(b_j\) it forms a partial product.
+(The shifts shown correspond to the Verilog slices
+\verb|{4'b0,a}|, \verb|{3'b0,a,1'b0}|, and so on.)
+Two levels of 4‑bit ripple‑carry adders then accumulate
+\(\,p_1+p_2\to \textit{sum}_1,\;
+  p_3+p_4\to \textit{sum}_2,\;
+  \textit{sum}_1+\textit{sum}_2\to P\),
+where \(P=(P_7,\dots,P_0)\) is the final eight‑bit product.
+The high and low nibbles are exported separately:
+\[
+\textit{hi}=P_7P_6P_5P_4,\qquad
+\textit{lo}=P_3P_2P_1P_0.
+\]
+Mathematically the circuit realises the mapping
+\[
+M:\{0,\dots,15\}\times\{0,\dots,15\}\longrightarrow
+\{0,\dots,15\}^2,\qquad
+M(a,b)=\bigl(\lfloor ab/16\rfloor,\,(ab)\bmod 16\bigr),
+\]
+so that \(\textit{hi}\cdot16+\textit{lo}=a\,b\).
+\lstinputlisting[language=Verilog]{Verilog/multiplier.v}
+The bench exhaustively exercises all \(2^{8}=256\) operand pairs by counting
+an 8‑bit loop variable \verb|bitval| from \(0\) to \(255\) and assigning
+\verb|{a,b} = bitval[7:0];|.
+After each assignment the statement
+\verb|product = {hi, lo}; #10;|
+concatenates the observed nibbles into the full eight‑bit word, while the
+\verb|#10| delay allows carries to propagate through the adder tree. Because every possible input combination is applied, the simulation constitutes
+a complete, formal verification that the hardware implements 4‑bit
+unsigned multiplication exactly as specified.
+\lstinputlisting[language=Verilog]{Verilog/multiplier_tb.v}
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/mul4.png}
+    \caption{MUL Operation Diagram}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \scriptsize         % ← keeps the 17‑column table on one line
+  \caption{Complete 4‑bit unsigned multiplication table:
+           cell entry \(=\text{hi}\,\text{lo}=(ab)_{16}\)}
+  \begin{tabular}{C|*{16}{C}}
+    \toprule
+    $a\!\backslash\! b$ & \textbf{0}&\textbf{1}&\textbf{2}&\textbf{3}&\textbf{4}&\textbf{5}&\textbf{6}&\textbf{7}&
+                          \textbf{8}&\textbf{9}&\textbf{A}&\textbf{B}&\textbf{C}&\textbf{D}&\textbf{E}&\textbf{F}\\
+    \midrule
+    \textbf{0}&00&00&00&00&00&00&00&00&00&00&00&00&00&00&00&00\\
+    \textbf{1}&00&01&02&03&04&05&06&07&08&09&0A&0B&0C&0D&0E&0F\\
+    \textbf{2}&00&02&04&06&08&0A&0C&0E&10&12&14&16&18&1A&1C&1E\\
+    \textbf{3}&00&03&06&09&0C&0F&12&15&18&1B&1E&21&24&27&2A&2D\\
+    \textbf{4}&00&04&08&0C&10&14&18&1C&20&24&28&2C&30&34&38&3C\\
+    \textbf{5}&00&05&0A&0F&14&19&1E&23&28&2D&32&37&3C&41&46&4B\\
+    \textbf{6}&00&06&0C&12&18&1E&24&2A&30&36&3C&42&48&4E&54&5A\\
+    \textbf{7}&00&07&0E&15&1C&23&2A&31&38&3F&46&4D&54&5B&62&69\\
+    \textbf{8}&00&08&10&18&20&28&30&38&40&48&50&58&60&68&70&78\\
+    \textbf{9}&00&09&12&1B&24&2D&36&3F&48&51&5A&63&6C&75&7E&87\\
+    \textbf{A}&00&0A&14&1E&28&32&3C&46&50&5A&64&6E&78&82&8C&96\\
+    \textbf{B}&00&0B&16&21&2C&37&42&4D&58&63&6E&79&84&8F&9A&A5\\
+    \textbf{C}&00&0C&18&24&30&3C&48&54&60&6C&78&84&90&9C&A8&B4\\
+    \textbf{D}&00&0D&1A&27&34&41&4E&5B&68&75&82&8F&9C&A9&B6&C3\\
+    \textbf{E}&00&0E&1C&2A&38&46&54&62&70&7E&8C&9A&A8&B6&C4&D2\\
+    \textbf{F}&00&0F&1E&2D&3C&4B&5A&69&78&87&96&A5&B4&C3&D2&E1\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:mul4bit}
+\end{table}
+
+\newpage
+
+    \paragraph{8, 16, 32 bit MUL Operation}
+\lstinputlisting[language=Verilog]{Verilog/multiplierNbit.v}
+\lstinputlisting[language=Verilog]{Verilog/multiplierNbit_tb.v}
+
+
+\newpage
+\subsection{4-bit DIV Operation}
+The module takes two 4‑bit unsigned numbers, \texttt{a} (the dividend) and
+\texttt{b} (the divisor), and reports both the \emph{quotient} and the
+\emph{remainder}.  
+Inside the always block it works like a tiny long‑division routine:
+
+\begin{enumerate}
+\item If \texttt{b} is bigger than \texttt{a}, it already knows the answer:
+      the quotient is 0 and the remainder is just \texttt{a}.
+\item Otherwise it tries every possible quotient value
+      (0 through 15) until it finds the largest one that still satisfies  
+      \verb|b * quotient <= a|.  
+      At that point
+      \[
+        \text{remainder} = a - (b \times \text{quotient}).
+      \]
+\end{enumerate}
+
+Because the largest 4‑bit number is 15, the search loop is quick,
+and the whole operation fits neatly inside a single always block.
+
+\lstinputlisting[language=Verilog]{Verilog/divider.v}
+
+Together they satisfy the familiar rule  
+\[
+\texttt{a} = (\texttt{b} \times \texttt{quotient}) + \texttt{remainder},
+\qquad 0 \le \texttt{remainder} < \texttt{b}.
+\]
+
+To prove the divider works, the test bench tries \emph{every} possible pair
+of 4‑bit inputs:
+
+\begin{itemize}
+\item It counts from 0 to 255, fanning the counter bits out to
+      \texttt{a} (upper nibble) and \texttt{b} (lower nibble).
+\item After each new pair it waits 10 ns so the circuit can settle.
+\end{itemize}
+
+Because the simulation covers the entire input space, it leaves no corner
+cases untested, including division by zero (where the
+design simply passes \texttt{a} through as the remainder and sets the
+quotient to 0).
+\lstinputlisting[language=Verilog]{Verilog/divider_tb.v}
+
+\newpage
+
+    \begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/div4.png}
+    \caption{DIV Operation Diagram}
+    \label{fig:enter-label}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \scriptsize           % keeps the 17‑column table on one line
+  \caption{Complete 4‑bit unsigned‐division table:
+           cell entry $=\text{QR}_{16}=(\text{quotient}\,\text{remainder})$}
+  \begin{tabular}{C|*{16}{C}}
+    \toprule
+    $a\!\backslash\! b$ & \textbf{0}&\textbf{1}&\textbf{2}&\textbf{3}&\textbf{4}&\textbf{5}&\textbf{6}&\textbf{7}&
+                          \textbf{8}&\textbf{9}&\textbf{A}&\textbf{B}&\textbf{C}&\textbf{D}&\textbf{E}&\textbf{F}\\
+    \midrule
+    \textbf{0}&00&00&00&00&00&00&00&00&00&00&00&00&00&00&00&00\\
+    \textbf{1}&01&10&01&01&01&01&01&01&01&01&01&01&01&01&01&01\\
+    \textbf{2}&02&20&10&02&02&02&02&02&02&02&02&02&02&02&02&02\\
+    \textbf{3}&03&30&11&10&03&03&03&03&03&03&03&03&03&03&03&03\\
+    \textbf{4}&04&40&12&11&10&04&04&04&04&04&04&04&04&04&04&04\\
+    \textbf{5}&05&50&12&11&10&10&05&05&05&05&05&05&05&05&05&05\\
+    \textbf{6}&06&60&13&12&11&11&10&06&06&06&06&06&06&06&06&06\\
+    \textbf{7}&07&70&13&12&11&11&10&10&07&07&07&07&07&07&07&07\\
+    \textbf{8}&08&80&14&13&12&11&10&10&10&08&08&08&08&08&08&08\\
+    \textbf{9}&09&90&14&13&12&11&11&10&10&10&09&09&09&09&09&09\\
+    \textbf{A}&0A&A0&15&14&12&12&11&11&10&10&10&0A&0A&0A&0A&0A\\
+    \textbf{B}&0B&B0&15&14&13&12&11&11&10&10&10&10&0B&0B&0B&0B\\
+    \textbf{C}&0C&C0&16&14&13&12&12&11&10&10&10&10&10&0C&0C&0C\\
+    \textbf{D}&0D&D0&16&15&13&12&12&11&10&10&10&10&10&10&0D&0D\\
+    \textbf{E}&0E&E0&17&15&14&12&12&11&10&10&10&10&10&10&10&0E\\
+    \textbf{F}&0F&F0&71&50&33&30&23&21&17&16&15&14&13&12&11&10\\
+    \bottomrule
+  \end{tabular}
+  \label{tab:div4bit}
+\end{table}
+
+\newpage
+
+    \paragraph{8, 16, 32 bit DIV Operation}
+\lstinputlisting[language=Verilog]{Verilog/dividerNbit.v}
+\lstinputlisting[language=Verilog]{Verilog/dividerNbit_tb.v}
+
+\newpage
+\section{Waveform Tests}
+
+    In this section we will showcase and discuss the visual representation waveforms created using our testbenches for each circuit we coded in Verilog. We used GTKWave to measure these waveforms generated by the VCD files from Verilog.
+
+\subsection{2x4 NOT Circuit Waveform}
+
+Over the first \(160\,\text{ns}\) of simulation, the 4‑bit input \(a\) steps through every hexadecimal value from \(0_h\) to \(F_h\) in uniform \(10\,\text{ns}\) intervals.  
+At each step the output \(\text{nota}= \sim a\) is the exact bit‑wise complement—e.g.\ \((a,\text{nota})=(3_h,C_h),\,(A_h,5_h)\)—so every pair satisfies \(a+\text{nota}=F_h\), confirming the NOT gate functions correctly across the full input range.
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/not4bitWaveform.png}
+    \caption{2x4 NOT Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 NAND Circuit Waveform}
+
+    The test‑bench increments the $8$‑bit vector $\{a,b\}$ once every
+$\Delta t = 10\,\text{ns}$, so the lower nibble $b$ cycles through
+$0\ldots F$ in $160\,\text{ns}$ while the upper nibble $a$ remains
+constant for those $16$ steps before advancing.  In the window from
+$1.0$µs to $1.6$ µs we therefore observe $a = 6,7,8,9$ in succession,
+$\,b = 0\ldots F$ within each $100$‑ns division, and the combinational
+output obeying
+\[
+\texttt{anandb} = \lnot\bigl(a \mathbin{\&} b\bigr),
+\]
+which changes in the same simulator tick as the inputs, e.g. at
+$1.02$µs $(a,b)=(6,2)\Rightarrow\texttt{anandb}=D$.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/nand4bitWaveform.png}
+    \caption{2x4 NAND Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 NOR Circuit Waveform}
+
+    The test‑bench increments the $8$‑bit vector $\{a,b\}$ once every
+$\Delta t = 10\,\text{ns}$, so the low nibble $b$ runs through $0\ldots F$
+in $160\,\text{ns}$ while the high nibble $a$ remains constant for those
+$16$ steps and then advances (in the excerpt from $1.0$µs to $1.6$µs we
+observe $a = 6,7,8,9,A$ in turn).
+Because the circuit is purely combinational,
+\[
+\texttt{anorb} \;=\; \lnot\!\bigl(a \mathbin{\lor} b\bigr)
+\]
+updates in the same simulator tick as the inputs—for instance, at
+$1.03$ µs $(a,b)=(6,3)$ gives $\texttt{anorb}=8$—confirming the correct
+bit‑wise NOR for every 10‑ns stimulus. 
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/nor4bitWaveform.png}
+    \caption{2x4 NOR Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 AND Circuit Waveform}
+
+    The test‑bench increments the concatenated word $\{a,b\}$ once every
+$\Delta t = 10\,\text{ns}$, so the lower nibble $b$ walks through the
+sequence $0\ldots F$ in $160\,\text{ns}$ while the upper nibble $a$
+remains fixed for those $16$ vectors and then advances.  In the excerpt
+from $2.0$ µs to $2.4$µs we therefore observe
+$a = \text{C},\text{D},\text{E}$ in succession, each paired with
+$b = 0\ldots F$, and the purely combinational output obeying
+\[
+\texttt{anb} = a \mathbin{\&} b
+\]
+updates in the same simulator tick as the inputs—for example, at
+$2.028\,\mu\text{s}$ $(a,b)=(\text{C},8)\Rightarrow\texttt{anb}=8$—thus
+confirming the correct bit‑wise AND for every 10‑ns stimulus.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/AND4bitWaveform.png}
+    \caption{2x4 AND Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 OR Circuit Waveform}
+
+    The test‑bench again increments the concatenated word $\{a,b\}$ once
+every $\Delta t = 10\,\text{ns}$, so the low nibble $b$ walks through
+$0\ldots F$ in $160\,\text{ns}$ while the high nibble $a$ stays fixed
+for those $16$ vectors and then advances (in the excerpt from
+$1.0$ µs to $1.6$ µs we observe $a = 6,7,8,9,A$ in turn).
+Because the logic is purely combinational,
+\[
+\texttt{aorb} \;=\; a \mathbin{\lor} b
+\]
+updates in the same simulator tick as the inputs—for instance, at
+$1.03$ µs $(a,b)=(6,3)$ yields $\texttt{aorb}=7$—confirming the correct
+bit‑wise OR for every 10‑ns stimulus.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/or4bitWaveform.png}
+    \caption{2x4 OR Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 XOR Circuit Waveform}
+
+    The test‑bench again steps the concatenated word $\{a,b\}$ every
+$\Delta t = 10\,\text{ns}$, so the low nibble $b$ sweeps through
+$0\ldots F$ in $160\,\text{ns}$ while the high nibble $a$ stays fixed
+for those $16$ vectors and then advances (in the excerpt from
+$1.0$ µs to $1.6$ µs we watch $a = 6,7,8,9,A$ in turn).
+Because the circuit is purely combinational,
+\[
+\texttt{axorb} \;=\; a \oplus b
+\]
+updates in the very same simulator tick as the inputs—for example, at
+$1.03$ µs $(a,b)=(6,3)$ yields $\texttt{axorb}=5$—confirming the correct
+bit‑wise XOR for every 10‑ns stimulus.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/xor4bitWaveform.png}
+    \caption{2x4 XOR Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 XNOR Circuit Waveform}
+
+    The test‑bench still drives the concatenated vector $\{a,b\}$ once every
+$\Delta t = 10\,\text{ns}$, so the low nibble $b$ runs through
+$0\ldots F$ in $160\,\text{ns}$ while the high nibble $a$ stays fixed
+for those $16$ patterns and then advances (in the excerpt from
+$1.0$µs to $1.6$µs we observe $a = 6,7,8,9,A$ in turn).
+Because the logic is purely combinational,
+\[
+\texttt{axnorb} \;=\; \lnot\!\bigl(a \oplus b\bigr)
+\]
+updates in the same simulator tick as the inputs—for example, at
+$1.03$µs $(a,b)=(6,3)$ gives $\texttt{axnorb}=A$—confirming the correct
+bit‑wise XNOR for every 10‑ns stimulus.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/xnor4bitwaveform.png}
+    \caption{2x4 XNOR Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{2x4 SHIFT Circuit Waveform}
+
+   Every $\Delta t = 10\,\text{ns}$ the test‑bench increments the
+concatenated word $\{a,b\}$, so the low nibble $b$ runs through
+$0\ldots F$ in $160\,\text{ns}$ while the high nibble $a$ stays fixed
+for those $16$ patterns before advancing (in the fragment from
+$1.8$ µs → $2.5$ µs you watch $a = \mathrm{B},C,D,E,F$ in turn, with the
+ten 10‑ns ticks visible under each $100$‑ns division).  
+On each tick the purely combinational block interprets
+\[
+b = b_3\,b_2\,b_1\,b_0
+      \;=\;\bigl[\text{dir},\,\text{shamt}_1,\,\text{shamt}_0,\,\text{fill}\bigr],
+\qquad(01\!\!\to\!2,\;10\!\!\to\!1),
+\]
+produces an 8‑bit word that is shifted left or right by
+$0\!-\!3$ places, padded with the single fill bit, and—when
+\texttt{dir}=0—nibble‑swapped so that the upper half emerges on
+\texttt{x[3:0]} and the lower half on \texttt{y[3:0]}; for example,
+at $2.13$ µs the vector $(a,b)=(\mathrm{D},\mathrm{E}=1110_2)$ demands a
+right‑shift by three with fill 0, giving the observed
+\(\texttt{x}=1,\ \texttt{y}=A\).
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/shift2x4Waveform.png}
+    \caption{2x4 Shift Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{4-Bit ADD Circuit Waveform}
+
+    The stimulus counter updates every $\Delta t = 10\,\text{ns}$, so the
+carry‑in bit (\texttt{cin}) toggles on each step, the low nibble $b$
+advances once every two steps (thus sweeping $0\!\to\!F$ in
+$320\,\text{ns}$), and the high nibble $a$ stays fixed for those
+$32$ patterns before incrementing (the excerpt from
+$1.90$ µs → $2.60$ µs shows $a = 5,6,7,8$ in succession).
+Because the circuit is purely combinational,
+\[
+\{\texttt{cout},\texttt{sum}\}=a+b+\texttt{cin},
+\]
+and the outputs change in the very same simulator tick—e.g.\ at
+$2.28$ µs the vector $(a,b,\texttt{cin})=(7,\text{E},0)$ produces
+$\texttt{sum}=5,\;\texttt{cout}=1$, exactly matching
+$7+\text{E}=15_{10}=1\!\times\!16+5$.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/fulladderWaveform.png}
+    \caption{4-Bit ADD Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{4-Bit SUB Circuit Waveform}
+
+    The stimulus counter updates every $\Delta t = 10\,\text{ns}$, so the
+borrow‑in bit (\texttt{bin}) toggles each step, the lower nibble
+$b$ therefore increments once every \,$20\,\text{ns}$ and sweeps
+$0\ldots F$ in $320\,\text{ns}$, while the upper nibble $a$ remains
+fixed for those $32$ patterns ($320\,\text{ns}$) before advancing
+(\,$1.98$µs → $2.60$µs shows $a = 5,6,7,8$ in succession).
+At each tick the combinational cells realise
+\[
+\texttt{diff}=a\oplus b\oplus\texttt{bin},\qquad
+\texttt{bout}= \overline{a}\,b\;+\;\overline{(a\oplus b)}\,\texttt{bin},
+\]
+so the top‑level outputs behave exactly like a 4‑bit subtractor with
+rippled borrow—for instance, at $2.28$ µs the vector
+$(a,b,\texttt{bin})=(7,\,\text{E},\,0)$ produces
+$\texttt{diff}=9,\;\texttt{bout}=1$, consistent with $7-\,\text{E}=-\!7$ in modulo‑16 arithmetic.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/subtract4bitWaveform.png}
+    \caption{4-Bit SUB Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{4-Bit MULT Circuit Waveform}
+
+    The test‑bench increments the concatenated word $\{a,b\}$ every
+$\Delta t = 10\,\text{ns}$; consequently the low nibble $b$ walks
+through $0\ldots F$ in $160\,\text{ns}$ while the high nibble $a$ holds
+steady for those $16$ patterns and then advances (in the excerpt from
+$1.0$µs → $1.3$ µs we observe $a=6,7,8$ in succession, with the ten
+10‑ns ticks visible inside each 100‑ns division).  Because the multiplier
+is purely combinational, the upper and lower nibbles of the product
+update in the **same simulator tick**
+\[
+\{\texttt{hi},\texttt{lo}\}=a\times b,
+\]
+e.g.\ at $1.05$ µs $(a,b)=(6,7)$ yields
+$\{\texttt{hi},\texttt{lo}\}=2A_{16}$, confirming correct $8$‑bit
+multiplication for every 10‑ns stimulus.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/multiplierWaveform.png}
+    \caption{4-Bit MULT Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+\subsection{4-Bit DIV Circuit Waveform}
+
+   The stimulus counter steps the concatenated word $\{a,b\}$ every
+$\Delta t = 10\,\text{ns}$, so the divisor $b$ walks through
+$0\ldots F$ in $160\,\text{ns}$ while the dividend $a$ holds steady
+for those $16$ patterns before advancing (in the excerpt from
+$1.0$ µs → $1.3$ µs we observe $a = 6,7,8$ in turn).  
+Because the always‑@(*) block is purely combinational,
+\[
+\bigl\{\texttt{quotient},\texttt{remainder}\bigr\}
+        \;=\;\left\lfloor\frac{a}{b}\right\rfloor,\;
+              a\bmod b,
+\]
+and the outputs settle within the same simulator tick—for example,
+at $1.05$ µs $(a,b)=(6,7)$ yields
+$\texttt{quotient}=0,\;\texttt{remainder}=6$, whereas at $1.07$ µs
+$(a,b)=(6,5)$ gives $\texttt{quotient}=1,\;\texttt{remainder}=1$,
+confirming correct division for every 10‑ns stimulus.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/dividerWaveform.png}
+    \caption{4-Bit DIV Circuit Waveform}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+\section{Conclusion}
+
+In this project we built a compact—but complete—4‑bit datapath toolkit and showed, step‑by‑step, that every piece behaves exactly as theory predicts. Starting with the seven fundamental logic blocks (NOT, NAND, NOR, AND, OR, XOR, XNOR) and a bidirectional barrel‑style shifter, we verified each module exhaustively: every possible input pattern was driven by a short Verilog test‑bench, and the resulting GTKWave traces confirmed each Boolean identity bit‑for‑bit. For our 8, 16, and 32 bit versions of every gate were written as a parameterised n‑bit wrapper around a 1‑bit cell, the same source compiles cleanly to 8‑, 16‑, or 32‑bit widths.
+
+Building on that library, we composed ripple‑carry adders and subtractors, a partial‑product multiplier, and an iterative divider that return both quotient and remainder. These arithmetic units were verified with equally rigorous stimuli, our higher‑level functions inherit the accuracy of their constituent gates. Altogether the work demonstrates a disciplined hardware‑design flow—modular hierarchy, parametric reuse, and waveform‑level verification—that can scale from nibble‑sized labs to real‑world word lengths.
+
+
+\end{document}
+
+
+

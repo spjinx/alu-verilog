@@ -1,0 +1,3 @@
+iverilog -o notNbit.vpp notNbit.v notNbit_tb.v -P notNbit.WIDTH=4,8,16,32 -P notNbit_tb.WIDTH=4,8,16,32
+vvp notNbit.vpp
+gtkwave notXbit.vcd

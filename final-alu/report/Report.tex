@@ -1,0 +1,416 @@
+\documentclass[12pt]{article}
+
+\usepackage{report}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage[colorlinks=true, linkcolor=black, citecolor=blue, urlcolor=blue]{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{lipsum}		% Can be removed after putting your text content
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{natbib}
+\usepackage{doi}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{float}
+\setcitestyle{aysep={,}}
+
+
+
+\title{Project Final}
+
+\author{List of Group Members\\
+\AND\\Shelby Jenkins, Ryan Kerlick, Mason Meinscher
+\AND
+\AND
+\AND
+\AND
+	CS.3339 Computer Architecture\\
+\AND
+	Texas State University\\
+}
+
+% Uncomment to remove the date
+\date{July 29, 2025}
+
+% Uncomment to override  the `A preprint' in the header
+\renewcommand{\headeright}{Project Final - Cool Group}
+\renewcommand{\undertitle}{Cool Group}
+\renewcommand{\shorttitle}{}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+
+\begin{document}
+\maketitle
+
+\newpage
+%\tableofcontents
+\thispagestyle{empty}
+
+
+
+\newpage
+\setcounter{page}{1}
+\section{Introduction}
+    Our group was provided with the task to design an ALU Control Circuit. To complete the project, we have to consolidate every datapath element we're made and built in the previous steps into a single Arithmetic–Logic Unit (ALU) and exercise it with an
+    exhaustive/random test‑bench:
+
+\newpage
+
+\section{ALU Control Circuit}
+\label{sec:headings}
+
+\begin{enumerate}
+  \item \textbf{Module integration} instantiate the logic, shifter, adder, subtractor,
+        multiplier and divider blocks as independent Verilog modules and connect
+        them to a 4‑to‑16 operation selector (\verb|ctrl|).
+  \item \textbf{Control circuit} implement a single \verb|case| statement that maps
+        each \verb|ctrl| pattern to one pair of 4‑bit outputs; an \verb|invalid|
+        flag is asserted whenever an undefined opcode is applied.
+  \item \textbf{Circuit tests} drive the ALU with \emph{all} $2^{13}=8192$
+        possible 4‑bit\,\,+\,4‑bit\,\,+\,\textit{carry}-in/borrow‑in/opcode
+        combinations; record every vector/result pair in a \textsc{vcd} file.
+\end{enumerate}
+
+\bigskip
+\begin{table}[h]
+\centering
+\caption{4‑bit ALU operation codes}
+\begin{tabular}{c@{\quad}l}
+\toprule
+\textbf{Ctrl} & \textbf{Function (\(x,y\))}\\
+\midrule
+0 & \verb|AND|\,(\(0,\,a\&b\)) \\
+1 & \verb|NAND|\,(\(0,\,\overline{a\&b}\)) \\
+2 & \verb|OR|\,(\(0,\,a|b\)) \\
+3 & \verb|NOR|\,(\(0,\,\overline{a|b}\)) \\
+4 & \verb|XOR|\,(\(0,\,a\oplus b\)) \\
+5 & \verb|XNOR|\,(\(0,\,\overline{a\oplus b}\)) \\
+6 & \verb|NOT|\,(\(\overline{a},\,\overline{b}\)) \\
+7 & \verb|SHIFT|\,(\(\text{left/​right}\;a\)) \\
+8 & \verb|ADD|\,(\(\{4{\,\times\,}\!c_{out}\},\,a+b+c_{in}\)) \\
+9 & \verb|SUB|\,(\(\{4{\,\times\,}\!b_{out}\},\,a-b-c_{in}\)) \\
+A & \verb|MUL|\,(\(\text{product}_{[7:4]},\,\text{product}_{[3:0]}\)) \\
+B & \verb|DIV|\,(\(\lfloor a/b\rfloor,\,a\bmod b\)) \\
+\textit{others} & \verb|INVALID|\,(\(0,0\), \verb|invalid=1|) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\lstinputlisting[language=Verilog]{Verilog/alu.v}
+
+\newpage
+For \(W\!\le\!4\) the test‑bench enumerates the entire input space; for
+\(W\!>\!4\) it falls back to \verb|$urandom| vectors, generating at least 10\,000 random tests per width. All runs produced clean wave‑forms with no unexpected toggles on the \verb|invalid| flag, demonstrating that the hierarchical, parametric approach scales correctly from nibble to word sizes.
+
+
+\lstinputlisting[language=Verilog]{Verilog/alu_tb.v}
+
+\newpage
+\begin{table}[h]
+  \centering
+  \caption{ALU control map (\texttt{ctrl[3:0]} $\rightarrow$ function and bus meanings)}
+  \begin{tabular}{c l l l}
+    \toprule
+    \textbf{Code} & \textbf{Operation} & \textbf{\texttt{x[3:0]}} & \textbf{\texttt{y[3:0]}} \\
+    \midrule
+    \texttt{0x0} & AND($a,b$)        & \verb|0000|             & $a\;\&\;b$           \\
+    \texttt{0x1} & NAND($a,b$)       & \verb|0000|             & $\lnot(a\;\&\;b)$    \\
+    \texttt{0x2} & OR($a,b$)         & \verb|0000|             & $a\;|\;b$            \\
+    \texttt{0x3} & NOR($a,b$)        & \verb|0000|             & $\lnot(a\;|\;b)$     \\
+    \texttt{0x4} & XOR($a,b$)        & \verb|0000|             & $a\;\oplus\;b$       \\
+    \texttt{0x5} & XNOR($a,b$)       & \verb|0000|             & $\lnot(a\;\oplus\;b)$\\
+    \texttt{0x6} & NOT($a$),NOT($b$)& $\lnot a$               & $\lnot b$            \\
+    \texttt{0x7} & Shift(\texttt{b} selects dir/amt/fill) & $\text{result}$ & $\text{shift‑out bits}$ \\
+    \texttt{0x8} & ADD($a,b,c$)      & $\{4\{\texttt{cout}\}\}$& $\text{sum}$         \\
+    \texttt{0x9} & SUB($a,b,c$)      & $\{4\{\texttt{bout}\}\}$& $\text{diff}$        \\
+    \texttt{0xA} & MUL($a,b$)        & $\text{prodhi}$         & $\text{prodlo}$      \\
+    \texttt{0xB} & DIV($a,b$)        & $\text{quotient}$       & $\text{remainder}$   \\
+    \midrule
+    others       & --- invalid code --- & \verb|0000|           & \verb|0000|          \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:alu_ctrl}
+\end{table}
+\newpage
+\newpage
+
+\begin{figure}[H]               
+  \centering
+  \includegraphics[
+    width=0.75\textwidth,
+    height=0.85\textheight,
+    keepaspectratio
+  ]{figs/SScc.png}              
+  \caption{4 Bit ALU Circuit}
+  \label{fig:enter-label}
+\end{figure}
+
+\newpage
+\newpage
+
+    \paragraph{Compiling for 8, 16, 32 bit Control Circuit ALU}
+    Lines~1–66 of \verb|aluNbit.v| generalise the 4‑bit ALU to any power‑of‑two
+word‑length by replacing every literal \texttt{[3:0]} slice with
+\verb|[WIDTH-1:0]|. General layout interface is preserved, while internal operators are re‑instantiated through their own parameterised wrappers when verilog is run.
+(\verb|andNbit|, \verb|adderNbit|, \emph{etc.}).  
+
+\lstinputlisting[language=Verilog]{Verilog/aluNbit.v}
+\lstinputlisting[language=Verilog]{Verilog/aluNbit_tb.v}
+\lstinputlisting[
+    style=mystyle, 
+    language=bash
+]{Verilog/aluNbit.txt}
+
+
+
+\newpage
+\section{Waveform Tests}
+
+    In this section we will showcase and discuss the visual representation waveforms created using our testbenches for each circuit we coded in Verilog. We used GTKWave to measure these waveforms generated by the VCD files from Verilog.
+
+\newpage
+
+\subsection{4 Bit ALU Control Circuit Waveform}
+
+\paragraph{Control Code 0 [AND]}
+    When \verb|ctrl| is \verb|0| the decoder routes the bit‑wise AND onto
+\verb|y| and forces \verb|x| to~0.  With the frozen inputs
+\(a = 0xB\;(1011_2)\) and \(b = 0x9\;(1001_2)\) the expected result is
+\(a \land b = 1001_2 = 0x9\).  The capture shows \verb|y|~=~\texttt{9},
+\verb|x|~=~\texttt{0} and \verb|invalid|~=~0
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode0(and).png}
+    \caption{4 Bit ALU Control AND Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 1 [NAND]}
+    Opcode~1 produces the inverted AND:
+\(\lnot(a \land b) = \lnot 0x9 = 0x6\).  The trace confirms
+\verb|y|~=~\texttt{6} with \verb|x| held at zero and no invalid flag,
+proving the NAND path is correctly wired.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode1(nand).png}
+    \caption{4 Bit ALU Control NAND Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 2 [OR]}
+    With \verb|ctrl = 0x2| the OR gate is selected.
+\(0xB \lor 0x9 = 0xB\); the waveform  shows
+\verb|y|~=~\texttt{B}, \verb|x|~=~0.
+
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode2(or).png}
+    \caption{4 Bit ALU Control OR Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 3 [NOR]}
+    Switching to opcode~3 negates the OR result:
+\(\lnot 0xB = 0x4\).  The captured signals display
+\verb|y|~=~\texttt{4} and \verb|x|~=~0 with
+\verb|invalid| still low.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode3(nor).png}
+    \caption{4 Bit ALU Control NOR Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 4 [XOR]}
+    For \verb|ctrl = 0x4| the exclusive‑OR is driven out:
+\(0xB \oplus 0x9 = 0x2\).  The wave diagram highlights
+\verb|y|~=~\texttt{2} as expected.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode4(xor).png}
+    \caption{4 Bit ALU Control XOR Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 5 [XNOR]}
+    Opcode~5 complements the previous result:
+\(\lnot(0xB \oplus 0x9) = \lnot 0x2 = 0xD\).
+The plot shows \verb|y|~=~\texttt{D}, validating the XNOR cell.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode5(xnor).png}
+    \caption{4 Bit ALU Control XNOR Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 6 [nota-notb]}
+    Here each operand is independently inverted:
+\(\lnot 0xB = 0x4\) goes to \verb|x|, and
+\(\lnot 0x9 = 0x6\) to \verb|y|.
+Both nibbles toggle exactly as predicted.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode6(nota-notb).png}
+    \caption{4 Bit ALU Control nota-notb Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 7 [2x4shifter]}
+    Opcode~7 activates the shifter.  
+The divisor nibble \(b = 0x9\;(1001_2)\) encodes a right‑shift by~0
+(\texttt{dir=1}, \texttt{shamt=00}) with fill~1, so the 8‑bit
+intermediate is simply \texttt{0xB0}.  After the nibble swap
+\verb|x| holds the upper \texttt{B} and \verb|y| the lower \texttt{0},
+exactly what the waveform presents.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode7(2x4shifter).png}
+    \caption{4 Bit ALU Control 2x4 Shifter Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 8 [ADD]}
+    With \verb|ctrl = 0x8| the ripple‑carry adder is selected.  
+\(a + b + c = 0xB + 0x9 + 1 = 0x15\); carry‑out = 1, sum = 5.
+The trace mirrors this: \verb|x| replicates the carry
+(\(1111_2 = \texttt{F}\)) and \verb|y| shows \texttt{5}.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode8(add).png}
+    \caption{4 Bit ALU Control Add Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code 9 [SUB]}
+    Finally, opcode~9 invokes the subtractor with the same
+\(\texttt{c}=1\) used as borrow‑in.
+\(a - b - c = 0xB - 0x9 - 1 = 0x1\) with borrow‑out 0,
+so \verb|x| remains~0 and \verb|y| becomes~\texttt{1}, closing out the
+validation of every primary ALU function.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCode9(subtract).png}
+    \caption{4 Bit ALU Control Subtract Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code A [MULT]}
+    Opcode~\texttt{A} activates the partial‑product multiplier, which returns the
+8‑bit product split into high and low nibbles.  
+For the frozen inputs \(a = 0xB\;(11_{10})\) and \(b = 0x9\;(9_{10})\) the
+exact product is \(11 \times 9 = 99_{10} = 0x63\).  
+The waveform therefore shows the upper nibble \verb|x|~=~\texttt{6}
+(\(0110_2\)) and the lower nibble \verb|y|~=~\texttt{3}
+(\(0011_2\)), while the \verb|invalid| flag remains low, confirming that
+the multiplier’s two‑stage adder tree is delivering the correct
+quotient–remainder split onto the output buses.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCodeA(mult).png}
+    \caption{4 Bit ALU Control Mult Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code B [DIV]}
+    Opcode~\texttt{B} selects the unsigned divider.  
+With \(a = 0xB\;(11_{10})\) and \(b = 0x9\;(9_{10})\) the integer result is
+\(\lfloor a/b\rfloor = 1\) and the remainder is \(a\bmod b = 2\).
+Accordingly the waveform shows \verb|x|~=~\texttt{1}, \verb|y|~=~\texttt{2},
+and \verb|invalid| remains low, confirming that the quotient–remainder
+pair is routed correctly to the output buses.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCodeB(div).png}
+    \caption{4 Bit ALU Control Div Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\paragraph{Control Code B [invalidOP]}
+    Any control value outside the defined range \texttt{0x0–0xB} triggers the
+default branch of the decoder.  
+When \verb|ctrl = 0xC| both result buses are cleared
+\((x,y) = (0,0)\) and the \verb|invalid| flag is asserted~\(\!(=1)\),
+exactly as prescribed in the RTL.  The captured trace reproduces this
+behaviour verbatim, proving that illegal opcodes are detected and
+flagged without propagating spurious data.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width = 1.0\textwidth]{figs/ControlCodeC(invalidOP).png}
+    \caption{4 Bit ALU Control invalidOP Waveform}
+    \label{fig:enter-label}
+\end{figure}
+\newpage
+
+\section{Conclusion}
+
+With the control decoder, exhaustive test‑benches and scalable modules now in place, the ALU has progressed from a collection of standalone laboratory exercises to
+a cohesive, synthesis‑ready datapath component.  We first verified every Boolean
+primitive (AND, NAND, OR, NOR, XOR, XNOR and NOT) with 4‑bit wrappers, then added a
+bi‑directional barrel shifter, ripple‑carry adder, subtractor, partial‑product
+multiplier and iterative divider, each proven correct against input patterns via automated test‑benches and GTKWave inspection. These blocks were subsequently wired into a single top‑level module that accepts a 4‑bit operation
+code; the unified control logic selects the appropriate result pair \((x,y)\) and raises an \textit{invalid} flag for undefined opcodes, thereby meeting the original functional specification.
+
+To demonstrate scalability we refactored every module with a generic \verb|WIDTH| parameter and built an \verb|aluNbit| core that compiles at 4‑, 8‑, 16‑ and 32‑bit widths without code duplication.  Exhaustive enumeration was retained for the 4‑bit case (\(2^{13}\) vectors), while larger widths were stress‑tested with tens of thousands of random stimuli; no mismatches or spurious \textit{invalid} assertions
+were observed.
+
+
+\end{document}
+
+
+

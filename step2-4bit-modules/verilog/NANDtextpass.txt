@@ -1,0 +1,3 @@
+iverilog -o nandNbit.vpp nandNbit.v nandNbit_tb.v -P nandNbit.WIDTH=4,8,16,32 -P nandNbit_tb.WIDTH=4,8,16,32 (and if you want to change the amount of vectors) nandNbit_tb.RVECTORS=2000
+vvp nandNbit.vpp
+gtkwave nandXbit.vcd

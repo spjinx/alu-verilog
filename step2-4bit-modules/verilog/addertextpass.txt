@@ -1,0 +1,3 @@
+iverilog -o norNbit.vpp norNbit.v norNbit_tb.v -P norNbit.WIDTH=4,8,16,32 -P norNbit_tb.WIDTH=4,8,16,32 (and if you want to change the amount of vectors) norNbit_tb.RVECTORS=2000
+vvp norNbit.vpp
+gtkwave norXbit.vcd
